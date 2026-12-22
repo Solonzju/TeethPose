@@ -1,0 +1,10 @@
+/work/
+/dataset/
+/results/demo/
+*.obj
+*.stl
+*.npz
+__pycache__/
+*.py[cod]
+.venv/
+.env

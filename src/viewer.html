@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>牙颌三维模型姿态摆正</title>
+<style>
+body{font:16px system-ui,sans-serif;background:#f6f7fa;color:#142332;margin:0;padding:2rem}
+main{max-width:1300px;margin:auto}h1{margin-bottom:.25em}p{color:#465769}
+select{font:inherit;padding:.35em;border-radius:.3em}
+section{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
+article{background:white;padding:1rem;border-radius:1rem;border:1px solid #dce3ea}
+h2{font-size:1rem;margin:.2rem 0 .6rem}
+canvas{width:100%;aspect-ratio:1.12;background:#102030;border-radius:.5rem;touch-action:none;cursor:grab;display:block}
+a{color:#164c7e;display:inline-block;margin-top:.65em}
+@media(max-width:760px){section{grid-template-columns:1fr}body{padding:1rem}}
+</style>
+</head>
+<body>
+<main>
+<h1>牙颌三维模型姿态摆正</h1>
+<p>选择测试样本。拖动任意点云同步改变观察角度，滚轮缩放。三个视图共享坐标方向和比例，显示时各自居中。</p>
+<label>测试样本 <select id="samples"></select></label>
+<p id="metrics" aria-live="polite"></p>
+<section>
+  <article><h2>随机旋转后 · 输入</h2><canvas aria-label="旋转后点云"></canvas><a download>下载输入 OBJ</a></article>
+  <article><h2>网络预测 · 摆正</h2><canvas aria-label="预测摆正点云"></canvas><a download>下载摆正 OBJ</a></article>
+  <article><h2>原始姿态 · 真值</h2><canvas aria-label="真值点云"></canvas><a download>下载真值 OBJ</a></article>
+</section>
+</main>
+<script>
+const examples = __EXAMPLES__;
+const names = ["01_input", "02_corrected", "03_reference"];
+const canvases = [...document.querySelectorAll("canvas")];
+const links = [...document.querySelectorAll("article a")];
+const select = document.getElementById("samples");
+const metrics = document.getElementById("metrics");
+let yaw = -.28, pitch = .84, zoom = 1, drag = null;
+for (const sample of examples) {
+  const option = document.createElement("option");
+  option.textContent = sample.scan + " · " + (sample.jaw === "upper" ? "上颌" : "下颌");
+  select.append(option);
+}
+function draw() {
+  const sample = examples[select.selectedIndex];
+  const span = Math.max(...sample.clouds[0].map(p => Math.hypot(...p)));
+  metrics.textContent = "相对真值的旋转误差　" + sample.before + "° → " + sample.after + "°";
+  const cy = Math.cos(yaw), sy = Math.sin(yaw), cx = Math.cos(pitch), sx = Math.sin(pitch);
+  canvases.forEach((canvas, i) => {
+    links[i].href = sample.scan + "/" + names[i] + ".obj";
+    canvas.width = Math.ceil(canvas.clientWidth * devicePixelRatio);
+    canvas.height = Math.ceil(canvas.clientHeight * devicePixelRatio);
+    const ctx = canvas.getContext("2d");
+    const scale = .44 * Math.min(canvas.width, canvas.height) * zoom / span;
+    const projected = sample.clouds[i].map(([x,y,z]) => {
+      const u = x*cy-z*sy, v = x*sy+z*cy;
+      return [u, y*cx-v*sx, y*sx+v*cx];
+    }).sort((a,b) => a[2]-b[2]);
+    const radius = 1.2 * devicePixelRatio;
+    for (const [x,y,z] of projected) {
+      const brightness = 56 + 21 * z / span;
+      ctx.fillStyle = "hsl(" + [42,169,210][i] + " 78% " + brightness + "%)";
+      ctx.fillRect(canvas.width/2+x*scale, canvas.height/2-y*scale, radius*2, radius*2);
+    }
+  });
+}
+for (const canvas of canvases) {
+  canvas.addEventListener("pointerdown", e => {
+    drag = [e.clientX,e.clientY]; canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener("pointermove", e => {
+    if (!drag) return;
+    yaw += (e.clientX-drag[0])*.012; pitch += (e.clientY-drag[1])*.012;
+    drag = [e.clientX,e.clientY]; draw();
+  });
+  for (const event of ["pointerup", "pointercancel", "lostpointercapture"]) {
+    canvas.addEventListener(event, () => {drag = null;});
+  }
+  canvas.addEventListener("wheel", e => {
+    e.preventDefault(); zoom = Math.min(3, Math.max(.5,zoom*Math.exp(-e.deltaY*.001)));
+    draw();
+  }, {passive:false});
+}
+select.addEventListener("change", draw);
+addEventListener("resize", draw);
+draw();
+</script>
+</body>
+</html>
