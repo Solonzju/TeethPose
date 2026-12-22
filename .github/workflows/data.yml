@@ -1,0 +1,19 @@
+name: Verify official Teeth3DS archives
+on: push
+permissions:
+  contents: write
+jobs:
+  transfer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 mirror.py "${{ matrix.part }}"
+        env:
+          UPLOAD_TOKEN: ${{ github.token }}
