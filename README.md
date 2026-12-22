@@ -14,7 +14,15 @@
 
 ## 复现
 
-从 [Teeth3DS 官方项目](https://crns-smartvision.github.io/teeth3ds/) 获取六个数据分包，将其保留原有结构放到项目同级的 `dataset` 目录。可用 `--dataset` 指定其它位置。牙颌网格、缓存和由扫描生成的交互示例留在本地。
+从 [数据集下载页](https://github.com/Solonzju/TeethPose/releases/tag/teeth3ds-v1) 下载 6 个 `data_part_*.zip`、`SHA256SUMS.txt` 和 `extract.py` 到同一文件夹。压缩包共约 7.75 GiB，解压另需约 27.2 GiB。在下载目录执行以下命令，把示例路径换成自己的项目根目录。
+
+```powershell
+python extract.py "E:\PrintLab\Final\TeethPose"
+```
+
+脚本会校验各包，并按项目清单把 1800 对 OBJ 和 JSON 解压到项目同级的 `dataset` 目录。下载时无需安装 Git LFS。已有对应数据的组员可以直接运行预处理。
+
+数据来自 Achraf Ben-Hamadou 等人的 [Teeth3DS 项目](https://crns-smartvision.github.io/teeth3ds/)，使用 [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/) 许可。请保留署名，限非商业使用，禁止分发改编数据。
 
 在 Windows 上用 Python 3.10 和 `requirements.txt` 安装依赖。本次实验使用 PyTorch 2.5.1+cu121 与 RTX 4060 Laptop。以下命令在仓库根目录运行，`$posePython` 指向装好依赖的 Python。
 
